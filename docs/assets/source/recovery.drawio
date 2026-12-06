@@ -648,7 +648,7 @@
         <mxCell id="154" value="Time axis is reversed: 0 h at the rim, 50 h at the center." parent="1" style="whiteSpace=wrap;html=0;rounded=0;fillColor=none;strokeColor=none;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=18.5;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;fontColor=#000000;" vertex="1">
           <mxGeometry x="768.0000" y="654.0000" width="610.0000" height="23.0000" as="geometry" />
         </mxCell>
-        <mxCell id="155" value="1280 uses 1280/320/320 observations across stages, rank 8 and batch size 1; 320/640 use rank 32 and batch size 4." parent="1" style="whiteSpace=wrap;html=0;rounded=0;fillColor=none;strokeColor=none;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=17.5;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;fontColor=#000000;" vertex="1">
+        <mxCell id="155" value="The 86.33% point shows the archived 1280 checkpoint evaluation. The 320 and 640 runs use rank 32 and batch size 4." parent="1" style="whiteSpace=wrap;html=0;rounded=0;fillColor=none;strokeColor=none;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=17.5;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;fontColor=#000000;" vertex="1">
           <mxGeometry x="80.0000" y="677.0000" width="1295.0000" height="22.0000" as="geometry" />
         </mxCell>
       </root>

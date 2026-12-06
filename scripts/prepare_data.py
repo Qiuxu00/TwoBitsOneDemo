@@ -71,11 +71,14 @@ def main(argv=None):
         epochs_by_block=[10] * 3 + [6] * 26 + [10] * 3)
     scale640 = dict(student, calibration_provenance=train640, validation_provenance=valid640,
         train_count=640, selected_trajectories=chosen)
-    outputs = {'teacher_assets.json': teacher, 'main320_assets.json': student, 'scale640_assets.json': scale640}
+    scale1280 = dict(student, calibration_provenance=historical_base['calibration_provenance'],
+        train_count=1280)
+    outputs = {'teacher_assets.json': teacher, 'main320_assets.json': student,
+               'scale640_assets.json': scale640, 'scale1280_assets.json': scale1280}
     for filename, value in outputs.items():
         atomic_json(args.output_dir / filename, value)
     print(json.dumps(dict(complete=True, outputs=list(outputs), sample_manifest_sha256=digest(manifest_path),
-        original_sample_payload_sha256=manifest['samples_sha256'], train_counts=[320, 640], validation_count=640)))
+        original_sample_payload_sha256=manifest['samples_sha256'], train_counts=[320, 640, 1280], validation_count=640)))
 
 
 if __name__ == '__main__':

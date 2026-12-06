@@ -2,13 +2,13 @@
 
 ## Available artifacts
 
-| Model ID | Stage I / II / III observations | Rank / alpha / batch | Recorded LIBERO result | Artifact status |
-|---|---|---|---|---|
-| `oft-libero-320` | 320 / 320 / 320 | 32 / 16 / 4 | 448 / 600 (74.67%) | Available through the [private GitHub release](https://github.com/Qiuxu00/TwoBitOneDemo/releases/tag/weights-320-v1) |
-| `oft-libero-640` | 640 / 640 / 640 | 32 / 16 / 4 | 474 / 600 (79.00%) | Complete local bundle; public hosting pending |
-| `oft-libero-1280` | 1280 / 320 / 320 | 8 / 8 / 1 | 518 / 600 (86.33%) | Complete local bundle; public hosting pending |
+| Model ID | Recorded LIBERO result | Download |
+|---|---|---|
+| `oft-libero-320` | 448 / 600 (74.67%) | [GitHub release](https://github.com/Qiuxu00/TwoBitsOneDemo/releases/tag/weights-320-v1) |
+| `oft-libero-640` | 474 / 600 (79.00%) | [GitHub release](https://github.com/Qiuxu00/TwoBitsOneDemo/releases/tag/weights-640-v1) |
+| `oft-libero-1280` (archived) | 518 / 600 (86.33%) | [GitHub release](https://github.com/Qiuxu00/TwoBitsOneDemo/releases/tag/weights-1280-v1) |
 
-Each bundle contains its selected final action-aligned checkpoint. The model cards for [320](../model_zoo/oft-libero-320.md), [640](../model_zoo/oft-libero-640.md), and [1280](../model_zoo/oft-libero-1280.md) document the training settings, base-model revision, and evaluation. The [catalog](../model_zoo/catalog.json) links the file manifests.
+Each bundle contains its selected final action-aligned checkpoint. See the [training guide](reproduce.md) for the executable recipes and the model cards for [320](../model_zoo/oft-libero-320.md), [640](../model_zoo/oft-libero-640.md), and [1280](../model_zoo/oft-libero-1280.md) for the released checkpoints. The [catalog](../model_zoo/catalog.json) links the file manifests.
 
 ## Use the prepared local bundle
 

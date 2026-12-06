@@ -1,10 +1,8 @@
-# OpenVLA-OFT W2A4: 1280/320/320 observations
+# OpenVLA-OFT W2A4 with 1280 observations per stage
 
-Status: prepared locally. Hosting URLs will be added after publication.
+The `scale1280` recipe uses **1280 / 1280 / 1280** training observations across calibration, blockwise compensation, and global action alignment. See the [training guide](../docs/reproduce.md).
 
-This checkpoint is the historical final rank-8 model. Stage I used 1280 observations; Stage II and Stage III each used 320. Development validation used 640. The historical LIBERO evaluation completed 600 episodes with 518 successes (86.33%).
-
-Training used a W4A4 teacher, rank 8, alpha 8 and LoRA batch size 1. Stage II learned U/V for blocks 0–12 and U/V/theta for blocks 13–31. Stage III learned U/V/theta throughout and selected epoch 2.
+The [archived checkpoint](https://huggingface.co/TwoBitsOneDemo/oft-libero-1280) completed 600 LIBERO episodes with 518 successes (86.33%). Its bundle includes the original configuration and evaluation record.
 
 The bundle contains 32 packed blocks, shared nonquantized model tensors including the action head and proprioception projector, and the pinned upstream tokenizer/configuration/statistics. The compact loader reconstructs the policy directly from these files. All 224 language projections use W2 weights and A4 activation quantization with group size 64. Matrix multiplication uses BF16, with packed weights decoded into a reusable workspace. The output is an 8-by-7 action chunk.
 

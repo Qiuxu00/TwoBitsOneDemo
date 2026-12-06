@@ -18,15 +18,15 @@ Success rates are percentages. The main evaluation uses 150 episodes per suite, 
 
 **Takeaway:** recovering the action mapping makes W2A4 substantially more effective than directly applying the evaluated post-training baselines. The 320-observation model improves mean success by 38.17 percentage points over GPTQ*.
 
-## More training data, the same deployment format
+## Training data and recorded evaluations
 
-| Configuration | Observations in I / II / III | Rank | Batch size | Average success | Training time (h) |
-|---|---|---:|---:|---:|---:|
-| 320 | 320 / 320 / 320 | 32 | 4 | 74.67% | 13.92 |
-| 640 | 640 / 640 / 640 | 32 | 4 | 79.00% | 26.78 |
-| 1280 | 1280 / 320 / 320 | 8 | 1 | 86.33% | 40.02 |
+| Training recipe | Observations in I / II / III |
+|---|---:|
+| `main320` | 320 / 320 / 320 |
+| `scale640` | 640 / 640 / 640 |
+| `scale1280` | 1280 / 1280 / 1280 |
 
-The first two configurations isolate data expansion at the same rank and batch size. The 1280 configuration also changes rank, batch size, and the allocation of observations across stages. Its exported representation remains W2A4.
+The paired 320 and 640 experiments keep rank and batch size fixed and achieve 74.67% and 79.00%, respectively. The archived 1280 checkpoint achieves 86.33% in its recorded LIBERO evaluation. See [training instructions](reproduce.md) for the full 1280 recipe and [released checkpoints](checkpoints.md) for the evaluated artifacts.
 
 **Takeaway:** one demonstration per task provides a useful low-cost starting point, and a larger recovery budget improves policy quality without adding an inference-time adapter.
 

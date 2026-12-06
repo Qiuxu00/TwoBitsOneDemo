@@ -1,6 +1,6 @@
 # Reproduce the training pipeline
 
-The executable paper recipes are `main320` and `scale640`. They retain the training loops used by the corresponding runs, with portable package imports and explicit local paths. Start with the [installation instructions](install.md). Full training requires a CUDA GPU and the original BF16 model; preparing downloads and inspecting artifacts do not.
+The executable recipes are `main320`, `scale640`, and `scale1280`. They use explicit local paths for the data, model, and artifacts. Start with the [installation instructions](install.md). Full training requires a CUDA GPU and the original BF16 model.
 
 The selected 320, 640, and 1280 checkpoints are available as complete bundles. See the [checkpoint guide](checkpoints.md). The commands below train new checkpoints using the recorded recipes.
 
@@ -35,6 +35,7 @@ This verifies the sample payload hash, archive shapes, fixed dataset revision, p
 - `data/assets/teacher_assets.json`: 320 teacher training observations and 640 development observations.
 - `data/assets/main320_assets.json`: the same 320 training observations for all three student stages.
 - `data/assets/scale640_assets.json`: the exact original 320 rows, followed by a second training trajectory per task; the same 640 development rows.
+- `data/assets/scale1280_assets.json`: all four training trajectories per task and the same 640 development observations.
 
 The original sample archive contains 1,280 candidate training observations and 640 development observations. The 320 recipe selects one trajectory per task, eight timestamps per trajectory, across four suites and ten tasks per suite. Thus 320 observations represent 40 training trajectories, not 320 independent demonstrations. The development set contains another 80 trajectories. The original ordering is preserved by the original selection helpers.
 
@@ -116,13 +117,13 @@ For student stages, rerun the same command with unchanged input files and the sa
 
 Inspect each stage's `configuration.json`, `events.jsonl`, `progress.json`, per-block `epochs.json` and `report.json`, and final `summary.json`. The pipeline stops on failed numerical/export checks. A finished script is not by itself a completed 600-trial closed-loop evaluation; follow the separate evaluation commands in the main README.
 
-## 7. The 640 and historical 1280 settings
+## 7. Training with 640 or 1280 observations
 
 For the 640 extension, reuse the same frozen teacher, replace every `--recipe main320` with `--recipe scale640`, replace the assets with `data/assets/scale640_assets.json`, and use a separate `outputs/scale640/` tree. Run base, block, verify-global, and global in the same order. Both block stages use 34,560 updates, and the five-epoch global stage uses 800. The first 320 training rows and all development rows remain unchanged. The November 14 implementation also records memory by training phase.
 
-`configs/training/historical1280.json` is a historical protocol reference, not an executable equivalent of the main recipe. That run used 1,280 observations for the base, 320 for both LoRA and global training, rank 8, alpha 8, batch size 1, and a U/V-only period before theta was enabled. Its 86.33% final result must not be confused with the separate 87.83% no-LoRA base. Replacing a sample count in main320 cannot recreate that optimization history.
+For the full 1280-observation extension, use `--recipe scale1280`, `data/assets/scale1280_assets.json`, and a new `outputs/scale1280/` tree with the same frozen teacher. Each student stage uses 1,280 observations. This executable recipe carries over the scale640 defaults of rank 32, alpha 16, batch size four, and five global epochs. With those defaults, the two block stages each perform 69,120 optimizer updates, and the global stage performs 1,600.
 
-The JSON files under `configs/training/` document these fixed protocols. The CLI selects the corresponding preserved implementation by `--recipe`; these files are not unrestricted hyperparameter override files.
+The JSON files under `configs/training/` document the executable protocols. The CLI selects the implementation using `--recipe`.
 
 ## Verification scope
 

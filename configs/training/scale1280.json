@@ -1,0 +1,16 @@
+{
+  "recipe": "scale1280",
+  "train_observations": 1280,
+  "train_trajectories": 160,
+  "development_observations": 640,
+  "development_trajectories": 80,
+  "selection": "all_four_recorded_training_trajectories_per_task",
+  "seed": 7,
+  "slide": 0,
+  "batch_size": 4,
+  "teacher": "frozen_same_W4A4_teacher_as_main320",
+  "block_epochs": {"first_3": 10, "middle_26": 6, "last_3": 10},
+  "stage_i": {"train_observations": 1280, "learning_rate": 0.01, "updates": 69120},
+  "stage_ii": {"train_observations": 1280, "rank": 32, "alpha": 16, "uv_learning_rate": 0.0001, "theta_learning_rate": 0.001, "updates": 69120},
+  "stage_iii": {"train_observations": 1280, "epochs": 5, "updates": 1600, "loss": "official_unnormalized_continuous_8x7_model_output_MSE"}
+}

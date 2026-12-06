@@ -48,6 +48,8 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     memory = MemoryTracker(root, torch_module=torch, metadata={'stage': 'block_only', 'batch_size': 4})
     assets = c.load_assets(args.assets)
+    train_count = assets['train_count']
+    updates_per_epoch = train_count // args.batch_size
     c.validate_stage_source(args.base, args.assets)
     protocol = dict(stage='single', teacher_kind='w4a4', trainable='U_V_theta',
         base_source_codes_frozen=True, base_scales_frozen=True, base_zero_points_frozen=True,
@@ -56,8 +58,9 @@ def main():
         true_batched_forward=True, gradient_accumulation_steps=1,
         loss_reduction='mean_of_per_observation_valid_position_mse', lowrank_storage='bfloat16',
         optimizer_moments='float32', fp32_master_parameters=False,
-        seed=7, epochs_by_block=c.EPOCHS, train_count=640, validation_count=640,
-        optimizer_updates_per_epoch=160, expected_total_updates=160 * sum(c.EPOCHS[:args.max_blocks]),
+        seed=7, epochs_by_block=c.EPOCHS, train_count=train_count, validation_count=640,
+        optimizer_updates_per_epoch=updates_per_epoch,
+        expected_total_updates=updates_per_epoch * sum(c.EPOCHS[:args.max_blocks]),
         learning_rate=args.learning_rate, theta_learning_rate=args.theta_learning_rate,
         theta_optimizer_eps=1e-8, theta_storage='float32',
         initialization='fresh_U_zero_V_seeded_theta_zero', prior_uv_only_history=None,
@@ -81,7 +84,7 @@ def main():
     with memory.scope('model_setup'):
         obs = c.runtime.observations(assets, old)
         c.write(root / 'provenance.json', {k: [r for _, r in v] for k, v in obs.items()})
-        c.emit(root, 'capture_inputs', train_count=640, validation_count=640)
+        c.emit(root, 'capture_inputs', train_count=train_count, validation_count=640)
         model, initial = candidate.capture(assets, obs, root, legacy, old)
         batching.install_attention(model)
         layers = model.language_model.model.layers
@@ -261,8 +264,8 @@ def main():
             # only needed for the active, incomplete block.
             checkpoint.unlink(missing_ok=True)
             del block, exported, optimizer, best, saved
-        if report['updates'] != 160 * block_epochs:
-            raise RuntimeError('LoRA update budget differs from the confirmed 640-observation schedule')
+        if report['updates'] != updates_per_epoch * block_epochs:
+            raise RuntimeError(f'LoRA update budget differs from the {train_count}-observation schedule')
         completed.append(report)
         for split in student_inputs:
             student_inputs[split] = c.advance(student_inputs[split], outputs[split], old)
@@ -274,7 +277,7 @@ def main():
         torch.cuda.empty_cache()
     c.write(root / 'summary.json', dict(complete=len(completed) == 32, stage='single',
         trainable='U_V_theta_from_first_update', rank=c.RANK, alpha=c.ALPHA,
-        batch_size=args.batch_size, blocks=len(completed), train_count=640, validation_count=640,
+        batch_size=args.batch_size, blocks=len(completed), train_count=train_count, validation_count=640,
         block_trainable_history={str(r['block']):r['trainable'] for r in completed},
         prior_uv_only_history=None, results=completed, seconds=time.time() - started,
         total_updates=sum(r['updates'] for r in completed), all_export_checks_exact=True,

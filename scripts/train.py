@@ -1,13 +1,14 @@
 """Run the paper's original training stages with explicit local assets."""
 import argparse
 import importlib
+import json
 from pathlib import Path
 import sys
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--recipe', choices=('main320', 'scale640'), default='main320')
+    parser.add_argument('--recipe', choices=('main320', 'scale640', 'scale1280'), default='main320')
     parser.add_argument('--stage', choices=('teacher', 'base', 'block', 'verify-base', 'verify-global', 'global'), required=True)
     parser.add_argument('--assets', type=Path, required=True)
     parser.add_argument('--teacher', type=Path)
@@ -36,7 +37,14 @@ def main(argv=None):
         parser.error('Run --stage verify-global first, then supply --execution-verification')
     modules = {'base': 'base_train', 'block': 'block_train', 'global': 'global_train',
                'verify-base': 'verify_base_batch', 'verify-global': 'verify_global_no_row'}
-    module = importlib.import_module(f'w2a4_vla.training.{args.recipe}.{modules[args.stage]}')
+    implementation = args.recipe
+    if args.recipe in ('scale640', 'scale1280'):
+        expected = int(args.recipe.removeprefix('scale'))
+        assets = json.loads(args.assets.read_text(encoding='utf-8'))
+        if assets.get('train_count') != expected or len(assets.get('calibration_provenance', [])) != expected:
+            parser.error(f'{args.recipe} requires assets for {expected} training observations')
+        implementation = 'scale640'
+    module = importlib.import_module(f'w2a4_vla.training.{implementation}.{modules[args.stage]}')
     passed = ['--assets', str(args.assets.resolve()), '--teacher', str(args.teacher.resolve()), '--output', str(args.output.resolve())]
     for key in ('base', 'block_run', 'execution_verification'):
         value = getattr(args, key)

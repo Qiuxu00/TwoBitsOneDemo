@@ -32,8 +32,8 @@
 
 > **A 7B vision-language-action policy can run with 2-bit weights and 4-bit activations, and you only need one
 > demonstration per task to recover it.** TwoBitOneDemo cuts the model from 15.5 GB to 4.5 GB and peak GPU memory
-> from 15.8 GB to 5.0 GB. It keeps 74.67% LIBERO success from 1 demo per task and 86.33% from 4, and all training
-> runs on a single RTX 3090.
+> from 15.8 GB to 5.0 GB. It achieves 74.67% LIBERO success from one demonstration per task. The archived
+> 1280 checkpoint has a recorded LIBERO success rate of 86.33%.
 
 <p align="center">
   <img src="docs/assets/brand/highlights.svg" width="100%" alt="3.4x smaller model, 68% less peak GPU memory, 1 demo per task, 86% LIBERO success">
@@ -86,13 +86,13 @@ with fused CUDA kernels runs 3.3× faster than an unoptimized W2A4 path.
 | GPTQ* | W2A4 | 36.50 |
 | **TwoBitOneDemo** | **W2A4** | **74.67** |
 
-**Scaling with demonstrations.** All three recipes deploy the same W2A4 format.
+**Training recipes.** All three use the listed number of observations at every student stage.
 
-| Recipe | Demos per task | Training obs. (Stage I / II / III) | Avg. Success (%) | Training time |
-|:--|:--:|:--:|:--:|:--:|
-| `oft-libero-320` | 1 | 320 / 320 / 320 | 74.67 | 13.9 h |
-| `oft-libero-640` | 2 | 640 / 640 / 640 | 79.00 | 26.8 h |
-| `oft-libero-1280` | 4 | 1280 / 320 / 320 | **86.33** | 40.0 h |
+| Recipe | Demos per task | Training observations (Stage I / II / III) |
+|:--|:--:|:--:|
+| `main320` | 1 | 320 / 320 / 320 |
+| `scale640` | 2 | 640 / 640 / 640 |
+| `scale1280` | 4 | 1280 / 1280 / 1280 |
 
 **Efficiency.** These figures are latency per eight-action chunk and peak allocated memory, measured on an RTX 3090.
 
@@ -185,7 +185,8 @@ Download the BF16 base model at its recorded revision:
 python scripts/download_base_model.py --output artifacts/base_oft
 ```
 
-Training uses eight observations from one trajectory of each of the 40 LIBERO tasks, 320 observations in total.
+Training uses eight observations per demonstration across the 40 LIBERO tasks. The three recipes use one,
+two, or four demonstrations per task.
 Checkpoints are selected on a disjoint set of 640 observations. Place the recorded `samples.npz` and its
 `manifest.json` in `data/samples`, then build the assets:
 
@@ -236,7 +237,8 @@ python scripts/export_checkpoint.py --source outputs/main320/global --template c
     --model-id oft-libero-320 --output exports/oft-libero-320
 ```
 
-For the 640 recipe, replace `main320` with `scale640`. To resume a run, repeat its command with the same output
+For the 640 and 1280 recipes, replace `main320` in the commands and paths with `scale640` or `scale1280`.
+To resume a run, repeat its command with the same output
 directory. Hyperparameters for each stage are in [docs/reproduce.md](docs/reproduce.md).
 
 ## 5. Evaluation

@@ -377,10 +377,11 @@ def main():
     memory = MemoryTracker(args.output, torch_module=torch, metadata={'stage': 'global_action', 'batch_size': 4})
     from ...quantization.lowrank_quantizer import FP32StateAdam
     assets = c.load_assets(args.assets)
+    train_count = assets['train_count']
     pairs = c.runtime.observations(assets, old)
-    protocol = dict(format='single_scale_640_uv_theta_rank32_batch4_joint_v2', branch=args.branch, epochs=args.epochs,
+    protocol = dict(format=f'single_scale_{train_count}_uv_theta_rank32_batch4_joint_v2', branch=args.branch, epochs=args.epochs,
                     assets=str(args.assets), assets_sha256=c.digest(args.assets), base=str(args.base),
-                    block_run=str(args.block_run), teacher=str(args.teacher), train_count=640,
+                    block_run=str(args.block_run), teacher=str(args.teacher), train_count=train_count,
                     validation_count=640, trainable='U_V_theta', rank=c.RANK, alpha=c.ALPHA,
                     batch_size=args.batch_size, gradient_accumulation=False,
                     batch_loss_reduction='mean_of_per_observation_MSE',
@@ -512,8 +513,9 @@ def main():
         sample, epoch_sum, epoch_count = 0, 0., 0
         save_state()
 
-    if updates != 800:
-        raise RuntimeError('The completed global phase must contain exactly 800 updates')
+    expected_updates = args.epochs * (train_count // args.batch_size)
+    if updates != expected_updates:
+        raise RuntimeError(f'The completed global phase must contain exactly {expected_updates} updates')
     with memory.scope('export'):
         c.restore(layers, best)
         quantizers = c.quantizers()
@@ -546,7 +548,7 @@ def main():
                    rank=c.RANK, alpha=c.ALPHA, batch_size=args.batch_size, gradient_accumulation=False,
                    selected_epoch=best_epoch, selected_validation_mse=best_mse,
                    base=str(args.base), block_run=str(args.block_run), blocks=blocks,
-                   train_count=640, validation_count=640, trainable='U_V_theta',
+                   train_count=train_count, validation_count=640, trainable='U_V_theta',
                    quantization='single_W2_to_BF16', all_32_blocks_continuous_backward=True,
                    **execution_mode(), execution_verification_sha256=c.digest(args.execution_verification),
                    training_seconds_this_process=time.time() - started,

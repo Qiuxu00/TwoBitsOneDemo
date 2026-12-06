@@ -60,16 +60,19 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     memory = MemoryTracker(root, torch_module=torch, metadata={'stage': 'base', 'batch_size': 4})
     assets = c.load_assets(args.assets)
-    protocol = dict(format='single_base_640_batch4_v1', stage='lwc', kind='single',
+    train_count = assets['train_count']
+    updates_per_epoch = train_count // args.batch_size
+    protocol = dict(format=f'single_base_{train_count}_batch4_v1', stage='lwc', kind='single',
         teacher_kind='w4a4', trainable='per_group_lwc_bounds', lora=False,
         initialization='original_BF16_weights_clip_logits_4', inherited_w2_checkpoint=None,
         weight_source='original_BF16', source_weights_frozen=True,
         quantization='single_W2_to_BF16', weight_bits=2, activation_bits=4,
         weight_group_size=64, activation_group_size=64, rotation=False,
-        seed=7, epochs_by_block=c.EPOCHS, train_count=640, validation_count=640,
+        seed=7, epochs_by_block=c.EPOCHS, train_count=train_count, validation_count=640,
         batch_size=4, true_batched_forward=True, gradient_accumulation=False,
         optimizer='AdamW', learning_rate=args.learning_rate, weight_decay=0,
-        optimizer_updates_per_epoch=160, expected_total_updates=160 * sum(c.EPOCHS[:args.max_blocks]),
+        optimizer_updates_per_epoch=updates_per_epoch,
+        expected_total_updates=updates_per_epoch * sum(c.EPOCHS[:args.max_blocks]),
         loss='complete_block_valid_position_mse',
         loss_reduction='mean_of_per_observation_valid_position_mse',
         student_prefix='own_selected_exported_prefix', teacher_prefix='own_fixed_w4_prefix',
@@ -90,7 +93,7 @@ def main():
         observations = c.runtime.observations(assets, old)
         c.write(root / 'provenance.json', {split: [row for _, row in values]
                                          for split, values in observations.items()})
-        c.emit(root, 'capture_inputs', train_count=640, validation_count=640)
+        c.emit(root, 'capture_inputs', train_count=train_count, validation_count=640)
         model, initial = candidate.capture(assets, observations, root, legacy, old)
         c.write(root / 'batching.json', batching.install_attention(model))
         layers = model.language_model.model.layers
@@ -251,8 +254,8 @@ def main():
                 packed_sha256=c.digest(directory / 'packed.pt')))
             checkpoint.unlink(missing_ok=True)
             del block, exported, optimizer, named, best, saved, loaded, actual, expected
-        if report['updates'] != 160 * block_epochs:
-            raise RuntimeError('Base update budget differs from the confirmed 640-observation schedule')
+        if report['updates'] != updates_per_epoch * block_epochs:
+            raise RuntimeError(f'Base update budget differs from the {train_count}-observation schedule')
         completed.append(report)
         for split in student_inputs:
             student_inputs[split] = c.advance(student_inputs[split], outputs[split], old)
@@ -267,7 +270,7 @@ def main():
     weighted_seconds = sum(row['updates'] * row['mean_update_seconds'] for row in completed)
     c.write(root / 'summary.json', dict(complete=len(completed) == 32, stage='lwc', kind='single',
         lora=False, trainable='per_group_lwc_bounds', batch_size=args.batch_size,
-        train_count=640, validation_count=640, blocks=len(completed), results=completed,
+        train_count=train_count, validation_count=640, blocks=len(completed), results=completed,
         seconds=time.time() - started, total_updates=total_updates,
         mean_update_seconds=weighted_seconds / total_updates if total_updates else None,
         all_export_checks_exact=True, initialization='original_BF16_weights_clip_logits_4',

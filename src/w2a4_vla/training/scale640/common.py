@@ -101,14 +101,21 @@ def restore_optimizer(optimizer, state):
 
 
 def validate_observation_selection(assets):
-    """Require two complete trajectories per task in each disjoint 640 split."""
+    """Validate the 640 or 1280 training subset and shared development set."""
     from collections import Counter, defaultdict
     required_suites = {'libero_spatial', 'libero_goal', 'libero_10', 'libero_object'}
+    train_count = len(assets['calibration_provenance'])
+    if train_count not in (640, 1280) or assets.get('train_count', train_count) != train_count:
+        raise ValueError('Expected 640 or 1280 recorded training observations')
+    if assets.get('validation_count', 640) != 640:
+        raise ValueError('Expected 640 recorded development observations')
     identities, trajectories, payloads, task_sets = {}, {}, {}, {}
-    for split in ('calibration', 'validation'):
+    for split, count in (('calibration', train_count), ('validation', 640)):
         rows = assets[split + '_provenance']
-        if len(rows) != 640:
-            raise ValueError('This experiment requires 640 train and 640 development observations')
+        if len(rows) != count:
+            raise ValueError(f'Expected {count} observations in {split}')
+        observations_per_task = count // 40
+        trajectories_per_task = observations_per_task // 8
         tasks = defaultdict(list)
         for row in rows:
             tasks[(row['suite'], row['task_index'])].append(row)
@@ -117,15 +124,15 @@ def validate_observation_selection(assets):
             raise ValueError('Every split must contain all four suites and ten tasks per suite')
         for group in tasks.values():
             by_trajectory = Counter(r['trajectory_id'] for r in group)
-            if len(group) != 16 or len(by_trajectory) != 2 or set(by_trajectory.values()) != {8}:
-                raise ValueError('Every task needs two trajectories with eight observations each')
-            if len({(r['trajectory_id'], r['step_index']) for r in group}) != 16:
+            if len(group) != observations_per_task or len(by_trajectory) != trajectories_per_task or set(by_trajectory.values()) != {8}:
+                raise ValueError(f'Every {split} task needs {trajectories_per_task} trajectories with eight observations each')
+            if len({(r['trajectory_id'], r['step_index']) for r in group}) != observations_per_task:
                 raise ValueError('A trajectory contains repeated observation timestamps')
         identities[split] = {r['sample_id'] for r in rows}
         trajectories[split] = {r['trajectory_id'] for r in rows}
         payloads[split] = {r['source_payload_sha256'] for r in rows}
         task_sets[split] = set(tasks)
-        if len(identities[split]) != 640 or len(trajectories[split]) != 80:
+        if len(identities[split]) != count or len(trajectories[split]) != count // 8:
             raise ValueError('Duplicate observations or trajectory reuse across tasks')
     if task_sets['calibration'] != task_sets['validation']:
         raise ValueError('Train and development task identities differ')
@@ -136,18 +143,20 @@ def validate_observation_selection(assets):
 
 
 def validate_stage_source(root, assets_path):
-    """Reject an older 320-observation base or an unrelated selected LoRA stage."""
+    """Require the completed preceding stage for these same assets."""
     root = Path(root)
     summary = read(root / 'summary.json')
     configuration = read(root / 'configuration.json')
+    train_count = len(read(assets_path)['calibration_provenance'])
+    expected_updates = (train_count // BATCH_SIZE) * sum(EPOCHS)
     if (not summary.get('complete') or configuration.get('assets_sha256') != digest(assets_path)
-            or configuration.get('train_count') != 640 or configuration.get('validation_count') != 640
-            or configuration.get('batch_size') != 4 or configuration.get('epochs_by_block') != EPOCHS
-            or summary.get('total_updates') != 34560):
-        raise ValueError('Source stage must be the completed 640/640 BS4 no-slide experiment')
+            or configuration.get('train_count') != train_count or configuration.get('validation_count') != 640
+            or configuration.get('batch_size') != BATCH_SIZE or configuration.get('epochs_by_block') != EPOCHS
+            or summary.get('total_updates') != expected_updates):
+        raise ValueError(f'Source stage must match the complete {train_count}/640 BS4 no-slide experiment')
 
 
 def load_assets(path=DEFAULT_ASSETS):
     assets = validate_observation_selection(read(path))
-    return dict(assets, weight_bits=2, activation_bits=4, train_count=640,
+    return dict(assets, weight_bits=2, activation_bits=4, train_count=len(assets['calibration_provenance']),
                 validation_count=640, epochs_by_block=EPOCHS)
