@@ -19,14 +19,23 @@ def main():
     if digest != manifest.get("samples_sha256"):
         raise ValueError("Dataset bytes differ from their provenance manifest")
     with np.load(args.samples, allow_pickle=False) as samples:
-        selected = np.flatnonzero(samples["split"] == "validation")
+        descriptions = samples["task_description"]
+        if {"split", "suite"}.issubset(samples.files):
+            splits, suites = samples["split"], samples["suite"]
+        else:
+            selection = manifest.get("selection", [])
+            if len(selection) != len(descriptions):
+                raise ValueError("Manifest selection must describe every observation in samples.npz")
+            splits = np.asarray([row["split"] for row in selection])
+            suites = [row["suite"] for row in selection]
+        selected = np.flatnonzero(splits == "validation")
         if not len(selected):
             raise ValueError("Dataset has no validation observations")
         index = int(selected[0]) if args.index is None else args.index
         if index not in selected:
             raise ValueError("The selected row must belong to the validation split")
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        value = {"suite": str(samples["suite"][index]), "task_description": str(samples["task_description"][index]),
+        value = {"suite": str(suites[index]), "task_description": str(descriptions[index]),
                  "state": samples["state"][index].tolist(), "source_index": index,
                  "samples_sha256": digest, "split": "validation"}
         for name in ("full_image", "wrist_image"):

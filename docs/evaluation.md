@@ -25,7 +25,7 @@ python scripts/infer.py --assets local/assets.json --bundle "$BUNDLE" \
 
 The policy produces an eight-action chunk with seven values per action. The output is for inspection or use by a compatible controller. LIBERO evaluation uses the official gripper postprocessing and action-chunk execution.
 
-If the original sample archive is available, extract a real development observation with its provenance:
+With `samples.npz` and `manifest.json` from the [training dataset](https://huggingface.co/datasets/TwoBitsOneDemo/libero-w2a4-training), extract a real development observation with its provenance:
 
 ```bash
 python scripts/prepare_observation.py --samples data/samples/samples.npz \
