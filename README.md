@@ -143,9 +143,9 @@ For other PyTorch and CUDA versions, see [docs/install.md](docs/install.md).
 
 | Model | Demos per task | Avg. Success (%) | Download |
 |:--|:--:|:--:|:--:|
-| `oft-libero-320` | 1 | 74.67 | [Release](https://github.com/Qiuxu00/TwoBitOneDemo/releases/tag/weights-320-v1) · [Card](model_zoo/oft-libero-320.md) |
-| `oft-libero-640` | 2 | 79.00 | [Release](https://github.com/Qiuxu00/TwoBitsOneDemo/releases/tag/weights-640-v1) · [Card](model_zoo/oft-libero-640.md) |
-| `oft-libero-1280` | 4 | 86.33 | [Release](https://github.com/Qiuxu00/TwoBitsOneDemo/releases/tag/weights-1280-v1) · [Card](model_zoo/oft-libero-1280.md) |
+| `oft-libero-320` | 1 | 74.67 | [Release](https://github.com/Qiuxu00/TwoBitOneDemo/releases/tag/weights-320-v1) · [Card](model_zoo/oft-libero-320.md) · [Hugging Face](https://huggingface.co/TwoBitsOneDemo/oft-libero-320) |
+| `oft-libero-640` | 2 | 79.00 | [Release](https://github.com/Qiuxu00/TwoBitsOneDemo/releases/tag/weights-640-v1) · [Card](model_zoo/oft-libero-640.md) · [Hugging Face](https://huggingface.co/TwoBitsOneDemo/oft-libero-640) |
+| `oft-libero-1280` | 4 | 86.33 | [Release](https://github.com/Qiuxu00/TwoBitsOneDemo/releases/tag/weights-1280-v1) · [Card](model_zoo/oft-libero-1280.md) · [Hugging Face](https://huggingface.co/TwoBitsOneDemo/oft-libero-1280) |
 
 All models are quantized from
 [openvla-7b-oft-finetuned-libero-spatial-object-goal-10](https://huggingface.co/moojink/openvla-7b-oft-finetuned-libero-spatial-object-goal-10).
